@@ -3,21 +3,66 @@ import pickle
 import os
 
 def load_incidents(csv_file):
-    """Return a list of incident dicts read from the CSV file."""
-# YOUR CODE HERE
-pass
+    #"""Return a list of incident dicts read from the CSV file."""
+    incidents = []
+    with open(csv_file) as f:
+        next(f, None)  # Skip the CSV header.
+        for line in f:
+            id, machine, severity, description = line.strip().split(",")
+            incidents.append({"id": int(id), "machine": machine, "severity": severity, "description": description})
+    return incidents
+by_machine = {}
+by_severity = {}
+high_ids = []
 def save_summary(incidents, json_file):
-    """Save a summary to a JSON file and return the summary dict."""
-# YOUR CODE HERE
-pass
+    #"""Save a summary to a JSON file and return the summary dict."""
+    print("Save Summary")
+    print("="*40)
+    for incident in incidents:
+        machine = incident["machine"]
+        severity = incident["severity"]
+        if machine not in by_machine:
+            by_machine[machine] = 0
+        by_machine[machine] += 1
+        if severity == "high":
+            high_ids.append(incident["id"])
+            by_severity["high"] = 0
+            by_severity["high"] += 1
+        if severity == "medium":
+            by_severity["medium"] = 0
+            by_severity["medium"] += 1
+        if severity == "low":
+            by_severity["low"] = 0
+            by_severity["low"] += 1
+
+    summary = {
+        "total": len(incidents),
+        "by_machine": by_machine,
+        "by_severity": by_severity,
+        "high_ids": high_ids,
+    }
+    with open(json_file, "w") as f:
+        json.dump(summary, f, indent=2)
+    return summary
+    
 def archive(incidents, folder):
     """Pickle all incidents and write one JSON file per machine into folder."""
-# YOUR CODE HERE
-pass
+    if not os.path.exists(folder):
+        os.makedirs(folder)
+    filenames = ["incidents.pkl"]
+    with open(os.path.join(folder, "incidents.pkl"), "wb") as f:
+        pickle.dump(incidents, f)
+
+    for machine in by_machine:
+        filename = f"{machine}.json"
+        with open(os.path.join(folder, filename), "w") as f:
+            json.dump(by_machine[machine], f)
+        filenames.append(filename)
+    return filenames
 def load_archive(folder):
     """Return the incident list stored in folder/incidents.pkl."""
-# YOUR CODE HERE
-pass
+    with open(os.path.join(folder, "incidents.pkl"), "rb") as f:
+        return pickle.load(f)
 # Test cases
 with open("incidents.csv", "w") as f:
     f.write("id,machine,severity,description\n")
@@ -40,8 +85,10 @@ with open("summary.json", "r") as f:
 # True
 print(archive(incidents, "archive"))
 # ['incidents.pkl', 'server_a.json', 'server_b.json']
+
 with open(os.path.join("archive", "server_a.json"), "r") as f:
     print([item["id"] for item in json.load(f)])
+    #error in code - does not print correct list
 # [1, 4]
 restored = load_archive("archive")
 print(restored == incidents)
