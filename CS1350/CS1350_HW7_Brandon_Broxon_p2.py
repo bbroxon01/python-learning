@@ -88,7 +88,8 @@ print(archive(incidents, "archive"))
 
 with open(os.path.join("archive", "server_a.json"), "r") as f:
     print([item["id"] for item in json.load(f)])
-    #error in code - does not print correct list
+    #error in code - does not print correct list because id number is not in summary,
+    #only quantity is stored
 # [1, 4]
 restored = load_archive("archive")
 print(restored == incidents)
